@@ -12,7 +12,7 @@ Run `python3 tools/preview.py` from the repository root and open `http://127.0.0
 
 The date range refers to the RSS workshop days. The program and invitee lineup are tentative. The RSS mark comes from the [conference website](https://roboticsconference.org/public/rss2027-favicon.png).
 
-The affiliation strip identifies the organizations represented by the organizers. Wordmarks come from [Carnegie Mellon University](https://www.cmu.edu/), [ETH Zurich](https://ethz.ch/en.html), [Bosch](https://www.bosch.com/), [Microsoft](https://www.microsoft.com/), and [NVIDIA](https://www.nvidia.com/en-us/about-nvidia/legal-info/logo-brand-usage/).
+The affiliation strip identifies the organizations represented by the organizers. Wordmarks come from [Carnegie Mellon University](https://brand.cmu.edu/resources/downloads), [ETH Zurich](https://ethz.ch/en.html), [Bosch](https://www.bosch.com/), [Microsoft](https://www.microsoft.com/), and [NVIDIA](https://www.nvidia.com/en-us/about-nvidia/legal-info/logo-brand-usage/).
 
 ## Portrait sources
 
