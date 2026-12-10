@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A proposed RSS 2027 workshop on active sensing, in-context world models, and learning from interactions.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#f8fafc">
+  <title>I Can Show You the World (Model) | RSS 2027</title>
+  <link rel="icon" href="assets/rss-2027.webp" type="image/webp">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="preload" as="image" href="assets/carpet-poster.webp" media="(width > 600px)" fetchpriority="high">
+  <link rel="preload" as="image" href="assets/carpet-mobile-poster.webp" media="(width <= 600px)" fetchpriority="high">
+  <script src="demo.js" defer></script>
+</head>
+<body id="top">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap topbar">
+      <a class="brand" href="#top">
+        <img src="assets/rss-2027.webp" width="36" height="36" alt="">
+        <span>RSS 2027<span class="brand-detail">Workshop proposal</span></span>
+      </a>
+      <nav aria-label="Workshop sections">
+        <a href="#themes">Themes</a>
+        <a href="#speakers">Speakers</a>
+        <a href="#program">Program</a>
+        <a href="#contributions">Papers</a>
+        <a href="#organizers">Organizers</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero wrap" aria-labelledby="title">
+      <div class="hero-copy">
+        <p class="event-meta">Athens, Greece <span aria-hidden="true">/</span> July 10–11, 2027</p>
+        <h1 id="title">I Can Show You<br class="desktop-break"> the World <em>(Model)</em></h1>
+        <p class="subtitle">Active Sensing, In-Context, and Learning from Interactions</p>
+      </div>
+
+      <figure class="demo" id="demo" aria-labelledby="demo-heading">
+        <div class="stage">
+          <picture aria-hidden="true">
+            <source srcset="assets/carpet-mobile-poster.webp" media="(max-width: 600px)">
+            <img src="assets/carpet-poster.webp" alt="" width="880" height="414" fetchpriority="high">
+          </picture>
+          <video muted playsinline preload="none" disablepictureinpicture
+            aria-label="A rover starts toward a hidden ridge, probes the surface, then takes a new route around it."
+            data-desktop="assets/carpet-desktop.mp4" data-mobile="assets/carpet-mobile.mp4"></video>
+          <div class="stage-label">
+            <span>Concept demo</span>
+            <strong id="demo-heading">The Magic Carpet</strong>
+          </div>
+          <button class="play-toggle" type="button" hidden aria-label="Play the demo">
+            <span class="play-icon" aria-hidden="true"></span>
+          </button>
+        </div>
+        <figcaption class="demo-caption">
+          <p id="demo-description">A rover plans a straight path across a patterned rug.</p>
+          <div class="chapters" role="group" aria-label="Demo chapters" hidden>
+            <button type="button" data-time="0" aria-pressed="true" aria-controls="demo-description">Predict</button>
+            <button type="button" data-time="1.45" aria-pressed="false" aria-controls="demo-description">Probe</button>
+            <button type="button" data-time="2.70" aria-pressed="false" aria-controls="demo-description">Adapt</button>
+          </div>
+        </figcaption>
+        <noscript><p class="demo-fallback"><a href="assets/carpet-desktop.mp4">Watch the concept animation</a></p></noscript>
+      </figure>
+    </section>
+
+    <section class="section wrap" id="themes" aria-labelledby="themes-heading">
+      <div class="section-heading">
+        <h2 id="themes-heading">Research themes</h2>
+        <p>Robots often need more information than their initial observations provide to complete a task. We bring together researchers in computer vision, active perception, world modeling, and robot learning to study how robots gather evidence and use it to update predictions or change behavior.</p>
+      </div>
+      <ul class="themes">
+        <li>
+          <h3>Active perception and exploration</h3>
+          <p>Choose informative viewpoints, sensing modalities, and physical interactions to reduce uncertainty about the task environment.</p>
+        </li>
+        <li>
+          <h3>In-context world models</h3>
+          <p>Train action-conditioned models to update predictions using observations, demonstrations, and the outcomes of actions.</p>
+        </li>
+        <li>
+          <h3>Contextual policy adaptation</h3>
+          <p>Use observation history, retrieved experience, and feedback to steer or adapt robot policies at test time.</p>
+        </li>
+      </ul>
+      <details class="topics">
+        <summary>See suggested topics</summary>
+        <p>These topics are examples. We welcome submissions on other topics that connect to the workshop themes.</p>
+        <ul class="topics-list">
+          <li>Active perception</li>
+          <li>Active tactile sensing</li>
+          <li>Next-best-view selection</li>
+          <li>Information gain and exploration</li>
+          <li>Multimodal sensor fusion</li>
+          <li>Learning from demonstrations</li>
+          <li>Learning from observation and video</li>
+          <li>Learning from interaction</li>
+          <li>In-context world models</li>
+          <li>Action-conditioned prediction</li>
+          <li>Predictive uncertainty and calibration</li>
+          <li>Online system identification</li>
+          <li>Test-time learning and adaptation</li>
+          <li>Test-time policy steering</li>
+          <li>Policy memory and retrieval</li>
+          <li>Vision-language-action models</li>
+          <li>Agentic robotics and tool use</li>
+          <li>Scaling vision-language models and test-time inference</li>
+          <li>3D scene understanding</li>
+          <li>Contact-rich manipulation</li>
+          <li>Failure detection and recovery</li>
+          <li>Closed-loop evaluation</li>
+        </ul>
+      </details>
+    </section>
+
+    <div class="speaker-band">
+      <section class="section wrap" id="speakers" aria-labelledby="speakers-heading">
+        <div class="section-heading">
+          <h2 id="speakers-heading">Tentative speakers</h2>
+        </div>
+        <ul class="speakers">
+          <li>
+            <a class="person-profile" href="https://www.hermannblum.net/">
+              <img class="portrait" src="assets/portraits/hermann-blum.webp" width="144" height="144" alt="" loading="lazy" decoding="async">
+              <h3>Hermann Blum</h3>
+            </a>
+            <p>University of Bonn / Lamarr Institute</p>
+          </li>
+          <li>
+            <span class="portrait profile-placeholder" aria-hidden="true"></span>
+            <h3>Speaker to be announced</h3>
+            <p>In-context world models</p>
+          </li>
+          <li>
+            <span class="portrait profile-placeholder" aria-hidden="true"></span>
+            <h3>Speaker to be announced</h3>
+            <p>Contextual policy adaptation</p>
+          </li>
+          <li>
+            <span class="portrait profile-placeholder" aria-hidden="true"></span>
+            <h3>Speaker to be announced</h3>
+            <p>Agentic robotics and test-time scaling</p>
+          </li>
+        </ul>
+      </section>
+    </div>
+
+    <section class="section wrap" id="program" aria-labelledby="program-heading">
+      <div class="section-heading">
+        <h2 id="program-heading">Tentative program</h2>
+      </div>
+      <table class="program" aria-labelledby="program-heading">
+        <thead><tr><th scope="col">Time</th><th scope="col">Session</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">08:45–08:55</th><td>Welcome and introduction</td></tr>
+          <tr><th scope="row">08:55–09:25</th><td>Invited talk <span>Hermann Blum</span></td></tr>
+          <tr><th scope="row">09:30–10:00</th><td>In-context world models</td></tr>
+          <tr class="break"><th scope="row">10:00–10:30</th><td>Coffee break</td></tr>
+          <tr><th scope="row">10:30–10:40</th><td>Contributed-paper spotlights <span>Three talks, three minutes each</span></td></tr>
+          <tr class="break"><th scope="row">10:40–11:00</th><td>Contributed-paper poster session</td></tr>
+          <tr><th scope="row">11:05–11:35</th><td>Contextual policy adaptation</td></tr>
+          <tr><th scope="row">11:35–12:05</th><td>Agentic robotics and test-time scaling</td></tr>
+          <tr><th scope="row">12:05–12:10</th><td>Best Paper Award</td></tr>
+          <tr><th scope="row">12:10–12:15</th><td>Closing remarks and buffer</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="section wrap" id="contributions" aria-labelledby="contributions-heading">
+      <div class="section-heading">
+        <h2 id="contributions-heading">Contributed papers</h2>
+      </div>
+      <div class="contributions-layout">
+        <div>
+          <h3>Tentative dates</h3>
+          <dl class="submission-dates">
+            <div><dt>Call for papers opens</dt><dd>TBD</dd></div>
+            <div><dt>Paper submission deadline</dt><dd>TBD</dd></div>
+            <div><dt>Review period</dt><dd>TBD</dd></div>
+            <div><dt>Author notifications</dt><dd>TBD</dd></div>
+          </dl>
+        </div>
+        <div class="submission-instructions">
+          <h3>How to submit</h3>
+          <p>When submissions open, sign in to <a href="https://openreview.net/">OpenReview</a> and open the submission form on the workshop’s venue page. Enter your paper details, upload a PDF, and submit by the deadline.</p>
+          <p>We’ll post the workshop’s OpenReview link and formatting instructions with the call for papers. All accepted papers will be presented as posters. We plan to select three papers for three-minute spotlights before the poster session.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section wrap" id="organizers" aria-labelledby="organizers-heading">
+      <div class="section-heading">
+        <h2 id="organizers-heading">Organizers</h2>
+      </div>
+      <ul class="people">
+        <li>
+          <a class="person-profile" href="https://arthurjakobsson.com/">
+            <img class="portrait" src="assets/portraits/arthur-jakobsson.webp" width="116" height="116" alt="" loading="lazy" decoding="async">
+            <h3>Arthur Jakobsson</h3>
+          </a>
+          <p>Carnegie Mellon University</p>
+        </li>
+        <li>
+          <a class="person-profile" href="https://jonfranc.com/">
+            <img class="portrait" src="assets/portraits/jonathan-francis.webp" width="116" height="116" alt="" loading="lazy" decoding="async">
+            <h3>Jonathan Francis</h3>
+          </a>
+          <p>Bosch / Carnegie Mellon University</p>
+        </li>
+        <li>
+          <a class="person-profile" href="https://zuriabauer.com/">
+            <img class="portrait" src="assets/portraits/zuria-bauer.webp" width="116" height="116" alt="" loading="lazy" decoding="async">
+            <h3>Zuria Bauer</h3>
+          </a>
+          <p>ETH Zurich</p>
+        </li>
+        <li>
+          <a class="person-profile" href="https://people.inf.ethz.ch/pomarc/">
+            <img class="portrait" src="assets/portraits/marc-pollefeys.webp" width="116" height="116" alt="" loading="lazy" decoding="async">
+            <h3>Marc Pollefeys</h3>
+          </a>
+          <p>Microsoft / ETH Zurich</p>
+        </li>
+        <li>
+          <a class="person-profile" href="https://www.ri.cmu.edu/ri-people/romina-mir/">
+            <img class="portrait" src="assets/portraits/romina-mir.webp" width="116" height="116" alt="" loading="lazy" decoding="async">
+            <h3>Romina Mir</h3>
+          </a>
+          <p>Bosch / Carnegie Mellon University</p>
+        </li>
+        <li>
+          <a class="person-profile" href="https://ichnow.ski/">
+            <img class="portrait" src="assets/portraits/jeffrey-ichnowski.webp" width="116" height="116" alt="" loading="lazy" decoding="async">
+            <h3>Jeffrey Ichnowski</h3>
+          </a>
+          <p>Carnegie Mellon University</p>
+        </li>
+        <li>
+          <a class="person-profile" href="https://boysun045.github.io/boysun-website/">
+            <img class="portrait" src="assets/portraits/boyang-sun.webp" width="116" height="116" alt="" loading="lazy" decoding="async">
+            <h3>Boyang Sun</h3>
+          </a>
+          <p>ETH Zurich</p>
+        </li>
+        <li>
+          <a class="person-profile" href="https://mayankm96.github.io/">
+            <img class="portrait" src="assets/portraits/mayank-mittal.webp" width="116" height="116" alt="" loading="lazy" decoding="async">
+            <h3>Mayank Mittal</h3>
+          </a>
+          <p>NVIDIA / ETH Zurich</p>
+        </li>
+        <li>
+          <a class="person-profile" href="https://timengelbracht.de/">
+            <img class="portrait" src="assets/portraits/tim-engelbracht.webp" width="116" height="116" alt="" loading="lazy" decoding="async">
+            <h3>Tim Engelbracht</h3>
+          </a>
+          <p>ETH Zurich</p>
+        </li>
+        <li>
+          <a class="person-profile" href="https://mgomezandreu.github.io/">
+            <img class="portrait" src="assets/portraits/mario-gomez-andreu.webp" width="116" height="116" alt="" loading="lazy" decoding="async">
+            <h3>Mario Gomez Andreu</h3>
+          </a>
+          <p>ETH Zurich</p>
+        </li>
+        <li>
+          <a class="person-profile" href="https://renezurbruegg.github.io/">
+            <img class="portrait" src="assets/portraits/rene-zurbruegg.webp" width="116" height="116" alt="" loading="lazy" decoding="async">
+            <h3>René Zurbrügg</h3>
+          </a>
+          <p>ETH Zurich</p>
+        </li>
+      </ul>
+      <ul class="affiliation-logos" aria-label="Organizer affiliations">
+        <li><img src="assets/affiliations/carnegie-mellon.webp" width="251" height="160" alt="Carnegie Mellon University" loading="lazy" decoding="async"></li>
+        <li><img src="assets/affiliations/eth-zurich.webp" width="460" height="77" alt="ETH Zurich" loading="lazy" decoding="async"></li>
+        <li><img src="assets/affiliations/bosch.webp" width="460" height="103" alt="Bosch" loading="lazy" decoding="async"></li>
+        <li><img src="assets/affiliations/microsoft.webp" width="216" height="46" alt="Microsoft" loading="lazy" decoding="async"></li>
+        <li><img src="assets/affiliations/nvidia.webp" width="460" height="138" alt="NVIDIA" loading="lazy" decoding="async"></li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>Proposed half-day workshop at <a href="https://roboticsconference.org/">Robotics: Science and Systems 2027</a></p>
+      <a href="mailto:ajakobss@cmu.edu">Contact the organizers</a>
+    </div>
+  </footer>
+</body>
+</html>
