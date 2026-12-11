@@ -29,11 +29,13 @@ The affiliation strip identifies the organizations represented by the organizers
 - [René Zurbrügg — personal site](https://renezurbruegg.github.io/)
 - [Hermann Blum — University of Bonn](https://www.moro.uni-bonn.de/people_directory)
 
-## The World Through a Lens
+## Hero animation
 
-A moving lens reveals three predicted trajectories as a robot drops a ball into a cup. The hero plays a six-second silent loop. The page preloads a WebP still and requests one MP4 when the hero enters view. Reduced-motion and data-saver visitors can play it on demand.
+A Franka Panda sustains a ball bounce with a paddle. The ivory particles sample the actual link surfaces by area. The depth window maps camera-space depth, and the translucent balls show three later positions from the same ballistic trajectory. The paddle tracks a sinusoidal height with inverse kinematics. The ball follows gravity at 9.81 m/s² with a normal restitution coefficient of 0.79 at the moving paddle. Playback is in slow motion. This is an analytical illustration.
 
-Edit the scene, lens sweep, or trajectory in `tools/render-lens.cpp`. To regenerate both video sizes and their posters, run `sh tools/render-lens.sh` with a C++17 compiler and FFmpeg installed. Rendering happens offline.
+The arm uses the [MuJoCo Menagerie Franka Emika Panda visual meshes](https://github.com/google-deepmind/mujoco_menagerie/tree/526cc497b73413ecd990200b926be9357c6e6b26/franka_emika_panda). The model license is included in [PANDA-LICENSE](tools/optics/PANDA-LICENSE). The paddle, optical windows, and renderer are original to this site. The browser only loads a responsive WebP poster and one H.264 clip. Playback respects reduced motion and data saver.
+
+To regenerate the six-second loop, check out the linked Menagerie revision and run `sh tools/optics/build.sh /path/to/mujoco_menagerie/franka_emika_panda` with Node.js, a C++17 compiler, and FFmpeg. The build renders offline using one CPU thread. The original lens prototype remains in `tools/render-lens.cpp`.
 
 ## Other demos to render
 

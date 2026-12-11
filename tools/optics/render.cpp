@@ -1,0 +1,204 @@
+// Software studio renderer. Mesh depth, surface samples and the beauty pass share a camera.
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdio>
+#include <fstream>
+#include <iostream>
+#include <limits>
+#include <string>
+#include <vector>
+using std::vector;
+constexpr float pi=3.141592654f;
+struct V {
+ float x=0,y=0,z=0;
+ V operator+(V b)const{return{x+b.x,y+b.y,z+b.z};}
+ V operator-(V b)const{return{x-b.x,y-b.y,z-b.z};}
+ V operator*(float k)const{return{x*k,y*k,z*k};}
+};
+float dot(V a,V b){return a.x*b.x+a.y*b.y+a.z*b.z;}
+V cross(V a,V b){return{a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};}
+float len(V a){return std::sqrt(dot(a,a));}
+V norm(V a){return a*(1/std::max(1e-12f,len(a)));}
+float sat(float x){return std::clamp(x,0.f,1.f);}
+float smooth(float lo,float hi,float x){float t=sat((x-lo)/(hi-lo));return t*t*(3-2*t);}
+V mix(V a,V b,float t){return a*(1-t)+b*t;}
+V rgb(unsigned c){return{float(c>>16)/255,float((c>>8)&255)/255,float(c&255)/255};}
+const V bg=rgb(0x772426), chalk=rgb(0xffe9cf);
+const V key=norm({-.65f,-.82f,1.3f}),rim=norm({.85f,.72f,1.05f});
+const V eye=norm({.30f,-1.70f,.49f}),center={.265f,0,.462f};
+struct Camera{
+ V dir,right,up;float scale;int w,h;
+ Camera(V d,float s,int W,int H):dir(d),right(norm(cross({0,0,1},d))),up(cross(d,right)),scale(s),w(W),h(H){}
+ V project(V p)const{p=p-center;return{w*.5f+scale*dot(p,right),h*.5f-scale*dot(p,up),dot(p,dir)};}
+};
+struct Vertex{V p,n;};
+struct Tri{Vertex v[3];int mat;};
+struct Raw{float link,mat;float v[3][6];};
+using Matrix=std::array<float,16>;
+V transform(const Matrix&m,V v,float w){return{m[0]*v.x+m[1]*v.y+m[2]*v.z+m[3]*w,m[4]*v.x+m[5]*v.y+m[6]*v.z+m[7]*w,m[8]*v.x+m[9]*v.y+m[10]*v.z+m[11]*w};}
+template<class T> vector<T> read(const std::string&path){
+ std::ifstream f(path,std::ios::binary|std::ios::ate);if(!f)throw std::runtime_error(path);
+ size_t size=f.tellg();if(size%sizeof(T))throw std::runtime_error("invalid mesh data");
+ vector<T> out(size/sizeof(T));f.seekg(0);f.read((char*)out.data(),size);return out;
+}
+void disk(vector<Tri>&mesh,V c,float sx,float sy,float h,int mat){
+ // Elliptical paddle layers, including the plywood blade and rubber faces.
+ for(int i=0;i<96;i++){
+  float a=i*2*pi/96,b=(i+1)*2*pi/96;
+  V x={sx*std::cos(a),sy*std::sin(a),0},y={sx*std::cos(b),sy*std::sin(b),0},z={0,0,h},n={0,0,1};
+  V nx=norm({x.x/(sx*sx),x.y/(sy*sy),0}),ny=norm({y.x/(sx*sx),y.y/(sy*sy),0});
+  mesh.push_back({{{c+z,n},{c+y+z,n},{c+x+z,n}},mat});
+  mesh.push_back({{{c,n*-1},{c+x,n*-1},{c+y,n*-1}},mat});
+  mesh.push_back({{{c+x,nx},{c+x+z,nx},{c+y+z,ny}},mat});
+  mesh.push_back({{{c+x,nx},{c+y+z,ny},{c+y,ny}},mat});
+ }
+}
+template<class F>void raster(const Tri&t,const Camera&cam,F visit){
+ V p[3];for(int k=0;k<3;k++)p[k]=cam.project(t.v[k].p);
+ float ax=p[1].x-p[0].x,ay=p[1].y-p[0].y,bx=p[2].x-p[0].x,by=p[2].y-p[0].y,det=ax*by-ay*bx;
+ if(std::abs(det)<.00001f)return;
+ int x0=std::max(0,(int)std::floor(std::min({p[0].x,p[1].x,p[2].x}))),x1=std::min(cam.w-1,(int)std::ceil(std::max({p[0].x,p[1].x,p[2].x})));
+ int y0=std::max(0,(int)std::floor(std::min({p[0].y,p[1].y,p[2].y}))),y1=std::min(cam.h-1,(int)std::ceil(std::max({p[0].y,p[1].y,p[2].y})));
+ for(int y=y0;y<=y1;y++)for(int x=x0;x<=x1;x++){
+  float sx=x+.5f-p[0].x,sy=y+.5f-p[0].y,u=(sx*by-sy*bx)/det,v=(ax*sy-ay*sx)/det,w=1-u-v;
+  if(std::min({u,v,w})>=0)visit(x,y,w*p[0].z+u*p[1].z+v*p[2].z,w,u,v);
+ }
+}
+struct Layer{
+ vector<V> beauty,points,depth;
+};
+float noise(unsigned &state){state=state*1664525+1013904223;return (state>>8)*(1.f/16777216);}
+V light(V n,int mat,float shadow){
+ const unsigned colors[]={0xdeddd6,0xb9c0c0,0x272b31,0x729495,0xcf9d71,0x382b2a,0xbf5445,0xf89648};
+ V color=rgb(colors[mat]);float kd=sat(dot(n,key)),back=sat(dot(n,rim));
+ float sky=.5f+.5f*n.z;
+ float spec=std::pow(sat(dot(n,norm(key+eye))),34);
+ float soft=smooth(.80f,.98f,dot(n,norm(V{-.9f,-1,.65f})));
+ float edge=std::pow(1-sat(dot(n,eye)),3);
+ return color*(.39f+.20f*sky+.44f*kd*shadow+.18f*back)+rgb(0xffe8d4)*(.12f*spec+.085f*soft)+rgb(0xd4e1ef)*(.13f*edge+.08f*back*back);
+}
+Layer studio(const vector<Tri>&mesh,const Camera&cam){
+ int w=cam.w,h=cam.h; Camera sun(key,580,700,700);
+ vector<float> shade(sun.w*sun.h,-10),z(w*h,-10);vector<V> normal(w*h),position(w*h);vector<int> material(w*h,-1);
+ for(auto&t:mesh){
+  raster(t,sun,[&](int x,int y,float d,float,float,float){auto &s=shade[y*sun.w+x];s=std::max(d,s);});
+  raster(t,cam,[&](int x,int y,float d,float a,float b,float c){int i=y*w+x;if(d<=z[i])return;
+   z[i]=d;material[i]=t.mat;position[i]=t.v[0].p*a+t.v[1].p*b+t.v[2].p*c;
+   auto n=t.v[0].n*a+t.v[1].n*b+t.v[2].n*c;normal[i]=norm(n);
+  });
+ }
+ Layer l{vector<V>(w*h,bg),vector<V>(w*h,bg),vector<V>(w*h,bg)};
+ for(int y=0;y<h;y++)for(int x=0;x<w;x++){
+  int i=y*w+x;if(material[i]<0){
+   V plane=center+cam.right*((x+.5f-w*.5f)/cam.scale)+cam.up*((h*.5f-y-.5f)/cam.scale);
+   plane=plane-cam.dir*(plane.z/cam.dir.z);
+   float contact=std::exp(-50*plane.x*plane.x-65*plane.y*plane.y);
+   l.beauty[i]=bg*(1-.25f*contact);continue;
+  }
+  const V p=position[i],n=normal[i],s=sun.project(p);
+  float shadow=0;
+  for(int j=0;j<12;j++){float a=j*2.39996f,r=3*std::sqrt(j+.5f);int X=std::clamp((int)(s.x+r*std::cos(a)),0,sun.w-1),Y=std::clamp((int)(s.y+r*std::sin(a)),0,sun.h-1);
+   shadow+=shade[Y*sun.w+X]>s.z+.009f?.035f:1.f/12;
+  }
+  l.beauty[i]=light(n,material[i],shadow);
+  float depth=sat((z[i]+.19f)/.40f);
+  l.depth[i]=mix(mix(rgb(0x563244),rgb(0xbc777d),smooth(0,.57f,depth)),rgb(0xffe9bc),smooth(.53f,1,depth));
+ }
+ // Uniform surface-area samples, anchored in triangle space across all poses.
+ unsigned seed=42177;
+ for(const auto&t:mesh){
+  float area=.5f*len(cross(t.v[1].p-t.v[0].p,t.v[2].p-t.v[0].p));
+  int count=int(area*127000+noise(seed));
+  for(int k=0;k<count;k++){
+   float a=std::sqrt(noise(seed)),b=noise(seed);
+   V p=t.v[0].p*(1-a)+t.v[1].p*(a*(1-b))+t.v[2].p*(a*b),q=cam.project(p);
+   int X=int(q.x),Y=int(q.y);if(X<1||X>=w-2||Y<1||Y>=h-2||z[Y*w+X]>q.z+.0038f)continue;
+   float brightness=.36f+.56f*sat(dot(normal[Y*w+X],key))+.08f*sat(dot(normal[Y*w+X],eye));
+   V tint=mix(rgb(0xe5a181),chalk,brightness);
+   for(int y=Y-1;y<=Y+1;y++)for(int x=X-1;x<=X+1;x++){
+    float dx=x+.5f-q.x,dy=y+.5f-q.y;
+    float alpha=brightness*sat(1.28f-std::sqrt(dx*dx+dy*dy));
+    int i=y*w+x;l.points[i]=mix(l.points[i],tint,alpha);
+   }
+  }
+ }
+ return l;
+}
+float window(float x,float y,float cx,float cy,float width,float height){
+ return sat(std::min(width-std::abs(x-cx),height-std::abs(y-cy))+.5f);
+}
+void bracket(V &color,float x,float y,float cx,float cy,float w,float h,float scale){
+ float dx=std::abs(std::abs(x-cx)-w),dy=std::abs(std::abs(y-cy)-h);
+ if(std::abs(x-cx)<=w+1 && std::abs(y-cy)<=h+1 && std::min(dx,dy)<scale && std::max(dx,dy)<8*scale)
+  color=mix(color,chalk,.54f);
+}
+int main(int argc,char**argv){
+ if(argc<3){std::cerr<<"render scene-directory frame-count [width height]\n";return 1;}
+ std::string dir=argv[1];int frames=std::atoi(argv[2]),w=argc>3?std::atoi(argv[3]):1056,h=argc>4?std::atoi(argv[4]):816;
+ int links,hand;float hx,hy,hz,period,amplitude;
+ std::ifstream info(dir+"/scene.txt");if(!(info>>links>>hand>>hx>>hy>>hz>>period>>amplitude))return 1;
+ auto raw=read<Raw>(dir+"/triangles.bin");auto poses=read<Matrix>(dir+"/poses.bin");
+ Camera cam(eye,h/.99f,w,h);
+ // Store compact sRGB layers so rendering memory stays bounded on a laptop.
+ using Bytes=vector<unsigned char>;vector<Bytes> layers;float radius=.028f;
+ for(int pose=0;pose<9;pose++){
+  vector<Tri>mesh;mesh.reserve(raw.size()+2000);
+  for(const auto&f:raw){Tri t;t.mat=(int)f.mat;auto&m=poses[pose*links+(int)f.link];
+   for(int k=0;k<3;k++){auto u=f.v[k];t.v[k]={transform(m,{u[0],u[1],u[2]},1),transform(m,{u[3],u[4],u[5]},0)};}
+   if(len(t.v[0].n)<.01f){V n=norm(cross(t.v[1].p-t.v[0].p,t.v[2].p-t.v[0].p));for(auto &v:t.v)v.n=n;}
+   mesh.push_back(t);
+  }
+  V grip={hx,hy,poses[pose*links+hand][11]-.104f};
+  disk(mesh,grip+V{.044f,0,-.006f},.087f,.0125f,.013f,4);
+  V blade=grip+V{.153f,0,-.0035f};
+  disk(mesh,blade,.084f,.073f,.006f,4);
+  disk(mesh,blade+V{0,0,.006f},.084f,.073f,.003f,5);
+  disk(mesh,blade-V{0,0,.002f},.084f,.073f,.002f,6);
+  Layer layer=studio(mesh,cam);Bytes out(w*h*9);
+  for(size_t i=0;i<size_t(w*h);i++){int k=0;for(V c:{layer.beauty[i],layer.points[i],layer.depth[i]})for(float v:{c.x,c.y,c.z})out[i*9+k++]=std::lround(sat(v)*255);}
+  layers.push_back(std::move(out));
+ }
+ Bytes frame(w*h*3);
+ auto ball=[&](float phase){float t=(phase-std::floor(phase))*period;return V{hx+.153f,hy,hz-.104f+.0055f+radius+.5f*9.81f*t*(period-t)};};
+ for(int f=0;f<frames;f++){
+  float cycle=f/144.f,phase=cycle*3+.25f,wt=std::sin(phase*2*pi)*4+4;int lo=std::min(7,(int)wt);float u=wt-lo;
+  V real=cam.project(ball(phase));float rr=radius*cam.scale;
+  std::array<V,3> future;for(int j=0;j<3;j++) future[j]=cam.project(ball(phase+.095f*(j+1)));
+  float shift=std::sin(2*pi*cycle),cloudX=w*(.20f+.106f*shift),depthX=w*(.532f+.064f*shift);
+  float cloudW=w*.069f,depthW=w*.036f,predX=real.x,predW=w*.096f;
+  for(int y=0;y<h;y++)for(int x=0;x<w;x++){
+   int i=y*w+x;auto sample=[&](int ch){
+    auto *p=&layers[lo][i*9+ch*3],*q=&layers[lo+1][i*9+ch*3];
+    return mix({p[0]/255.f,p[1]/255.f,p[2]/255.f},{q[0]/255.f,q[1]/255.f,q[2]/255.f},u);
+   };
+   float cloud=window(x,y,cloudX,h*.493f,cloudW,h*.400f);
+   float depth=window(x,y,depthX,h*.415f,depthW,h*.272f);
+   V c=sample(0);
+   if(cloud>0)c=mix(c,sample(1),cloud);
+   if(depth>0)c=mix(c,sample(2),depth);
+   if(std::abs(x-predX)<predW){
+    for(int j=2;j>=0;j--){float dx=(x+.5f-future[j].x)/rr,dy=(y+.5f-future[j].y)/rr,sq=dx*dx+dy*dy;
+     if(sq<1){float ring=smooth(.81f,.98f,sq);c=mix(c,rgb(0xffcd92),(.12f+.49f*ring)*(1-j*.18f));}}
+    float dx=(x+.5f-real.x)/rr,dy=(real.y-y-.5f)/rr,sq=dx*dx+dy*dy;
+    if(sq<1){V n=cam.right*dx+cam.up*dy+eye*std::sqrt(1-sq);
+     V surface=light(n,7,1);float seam=std::abs(n.x*.53f+n.z*.78f+n.y*.29f);
+     surface=surface*(.94f+.06f*smooth(.004f,.025f,seam));
+     // Ink markings rotate with the shell, completing two turns per loop.
+     float spin=cycle*4*pi-.4f;
+     float s=n.x*std::cos(spin)-n.y*std::sin(spin),v=n.z-.14f;
+     if(n.y*std::cos(spin)+n.x*std::sin(spin)<0){
+      float stamp=std::hypot(s,v*1.45f);
+      float ink=(1-smooth(.018f,.040f,std::abs(stamp-.18f)))*.62f;
+      if(std::abs(v)<.027f && std::abs(s)<.115f)ink=.69f;
+      surface=mix(surface,rgb(0x633c32),ink);
+     }c=mix(c,surface,sat((1-sq)*rr));}
+   }
+   bracket(c,x,y,cloudX,h*.493f,cloudW,h*.400f,w/1000.f);
+   bracket(c,x,y,depthX,h*.415f,depthW,h*.272f,w/1000.f);
+   bracket(c,x,y,predX,h*.253f,predW,h*.221f,w/1000.f);
+   frame[i*3]=std::lround(sat(c.x)*255);frame[i*3+1]=std::lround(sat(c.y)*255);frame[i*3+2]=std::lround(sat(c.z)*255);
+  }
+  if(std::fwrite(frame.data(),1,frame.size(),stdout)!=frame.size())return 1;
+ }
+}
