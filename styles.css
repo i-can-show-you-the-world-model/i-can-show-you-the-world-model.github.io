@@ -53,14 +53,8 @@ h1 em { color: #ffd9b4; font-family: Georgia, serif; font-weight: 400; letter-sp
 .stage picture, .stage video { position: absolute; inset: 0; }
 .stage picture, .stage video { mask-image: linear-gradient(90deg, transparent, black 4%, black 96%, transparent), linear-gradient(transparent, black 3%, black 97%, transparent); mask-composite: intersect; }
 .stage video { opacity: 0; }
-.sensor-key { position: absolute; inset: auto 2.5rem -.55rem 0; display: flex; justify-content: space-evenly; gap: .5rem; font: 500 clamp(.65rem, 1vw, .76rem)/1.2 ui-monospace, monospace; color: #f7decd; }
-.sensor-key span { display: flex; align-items: center; gap: .42rem; }
-.sensor-key span::before { content: ''; width: .65rem; height: .65rem; }
-.sensor-key span:first-child::before { background: radial-gradient(circle, #ffe6c6 32%, transparent 36%) 0 0 / 3px 3px; }
-.sensor-key span:nth-child(2)::before { background: linear-gradient(90deg, #ba7f87, #ffdfae); }
-.sensor-key span:last-child::before { border: 1px solid #ffd2a0; border-radius: 50%; box-shadow: 2px -2px 0 -1px #772426, 2px -2px #b97560; }
 .stage video.is-ready { opacity: 1; }
-.play-toggle { position: absolute; right: 0; bottom: -1.35rem; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; color: #f4d5c4; border: 0; border-radius: 50%; background: transparent; cursor: pointer; }
+.play-toggle { position: absolute; right: 0; bottom: 0; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; color: #f4d5c4; border: 0; border-radius: 50%; background: transparent; cursor: pointer; }
 .play-toggle:hover, .play-toggle:focus-visible { background: #ffffff18; color: white; }
 .play-icon { width: 0; height: 0; margin-left: .16rem; border-top: .42rem solid transparent; border-bottom: .42rem solid transparent; border-left: .62rem solid currentColor; }
 .play-toggle.is-playing .play-icon { width: .60rem; height: .79rem; margin: 0; border: solid currentColor; border-width: 0 .19rem; }

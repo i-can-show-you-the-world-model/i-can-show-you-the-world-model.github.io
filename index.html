@@ -9,8 +9,8 @@
   <title>I Can Show You the World (Model) | RSS 2027</title>
   <link rel="icon" href="assets/rss-2027.webp" type="image/webp">
   <link rel="stylesheet" href="styles.css">
-  <link rel="preload" as="image" href="assets/volley-poster.webp" media="(width > 600px)" fetchpriority="high">
-  <link rel="preload" as="image" href="assets/volley-mobile-poster.webp" media="(width <= 600px)" fetchpriority="high">
+  <link rel="preload" as="image" href="assets/orbit-poster.webp" media="(width > 600px)" fetchpriority="high">
+  <link rel="preload" as="image" href="assets/orbit-mobile-poster.webp" media="(width <= 600px)" fetchpriority="high">
   <script src="demo.js" defer></script>
 </head>
 <body id="top">
@@ -41,16 +41,15 @@
 
       <figure class="stage" id="demo" aria-label="The World Through a Lens">
         <picture>
-          <source srcset="assets/volley-mobile-poster.webp" media="(max-width: 600px)">
-          <img src="assets/volley-poster.webp" width="960" height="742" fetchpriority="high"
-            alt="A Franka Panda tips its paddle to send a ball sideways, then meets the descending ball and returns it. Three windows show sampled surface points, camera depth, and predicted ball positions.">
+          <source srcset="assets/orbit-mobile-poster.webp" media="(max-width: 600px)">
+          <img src="assets/orbit-poster.webp" width="960" height="742" fetchpriority="high"
+            alt="A Franka Panda tips its paddle to send a ball sideways, then meets the descending ball and returns it. Two orbiting lenses reveal surface points and camera depth. Ghost balls mark predicted positions.">
         </picture>
         <video muted playsinline loop preload="none" disablepictureinpicture aria-hidden="true"
-          data-desktop="assets/volley-desktop.mp4" data-mobile="assets/volley-mobile.mp4"></video>
+          data-desktop="assets/orbit-desktop.mp4" data-mobile="assets/orbit-mobile.mp4"></video>
         <button class="play-toggle" type="button" hidden aria-label="Play animation">
           <span class="play-icon" aria-hidden="true"></span>
         </button>
-        <figcaption class="sensor-key"><span>Surface points</span><span>Depth</span><span>Predicted states</span></figcaption>
       </figure>
     </section>
 

@@ -78,7 +78,14 @@ V light(V n,int mat,float shadow){
  float edge=std::pow(1-sat(dot(n,eye)),3);
  return color*(.39f+.20f*sky+.44f*kd*shadow+.18f*back)+rgb(0xffe8d4)*(.12f*spec+.085f*soft)+rgb(0xd4e1ef)*(.13f*edge+.08f*back*back);
 }
-Layer studio(const vector<Tri>&mesh,const Camera&cam,V ball,float radius,float wristDepth){
+V depthColor(float cameraZ){
+ // A fixed far-to-near scale keeps a surface's color consistent as a lens moves.
+ float t=sat((cameraZ+.30f)/.58f);
+ V far=rgb(0x51458b), middle=rgb(0x45a5ae), near=rgb(0xffe5a0);
+ return t<.5f?mix(far,middle,t*2):mix(middle,near,2*t-1);
+}
+
+Layer studio(const vector<Tri>&mesh,const Camera&cam,V ball,float radius){
  int w=cam.w,h=cam.h; Camera sun(key,580,700,700);
  vector<float> shade(sun.w*sun.h,-10),z(w*h,-10);vector<V> normal(w*h),position(w*h);vector<int> material(w*h,-1);
  for(auto&t:mesh){
@@ -108,14 +115,13 @@ Layer studio(const vector<Tri>&mesh,const Camera&cam,V ball,float radius,float w
     shadow*=.17f+.83f*smooth(radius-blur,radius+blur,lateral);}
   }
   l.beauty[i]=light(n,material[i],shadow);
-  float depth=sat((z[i]-wristDepth+.13f)/.25f);
-  l.depth[i]=mix(mix(rgb(0x563244),rgb(0xbc777d),smooth(0,.57f,depth)),rgb(0xffe9bc),smooth(.53f,1,depth));
+  l.depth[i]=depthColor(z[i]);
  }
  // Uniform surface-area samples, anchored in triangle space across all poses.
  unsigned seed=42177;
  for(const auto&t:mesh){
   float area=.5f*len(cross(t.v[1].p-t.v[0].p,t.v[2].p-t.v[0].p));
-  int count=int(area*127000+noise(seed));
+  int count=int(area*49000+noise(seed));
   for(int k=0;k<count;k++){
    float a=std::sqrt(noise(seed)),b=noise(seed);
    V p=t.v[0].p*(1-a)+t.v[1].p*(a*(1-b))+t.v[2].p*(a*b),q=cam.project(p);
@@ -124,21 +130,25 @@ Layer studio(const vector<Tri>&mesh,const Camera&cam,V ball,float radius,float w
    V tint=mix(rgb(0xe5a181),chalk,brightness);
    for(int y=Y-1;y<=Y+1;y++)for(int x=X-1;x<=X+1;x++){
     float dx=x+.5f-q.x,dy=y+.5f-q.y;
-    float alpha=brightness*sat(1.28f-std::sqrt(dx*dx+dy*dy));
+    float alpha=(.30f+.70f*brightness)*sat(1.84f-std::sqrt(dx*dx+dy*dy));
     int i=y*w+x;l.points[i]=mix(l.points[i],tint,alpha);
    }
   }
  }
  return l;
 }
-float window(float x,float y,float cx,float cy,float width,float height){
- return sat(std::min(width-std::abs(x-cx),height-std::abs(y-cy))+.5f);
-}
-void bracket(V &color,float x,float y,float cx,float cy,float w,float h,float scale){
- float dx=std::abs(std::abs(x-cx)-w),dy=std::abs(std::abs(y-cy)-h);
- if(std::abs(x-cx)<=w+1 && std::abs(y-cy)<=h+1 && std::min(dx,dy)<scale && std::max(dx,dy)<8*scale)
-  color=mix(color,chalk,.54f);
-}
+struct Lens {
+ float x,y,r;
+ float mask(float px,float py) const {
+  float dx=px-x,dy=py-y;
+  return sat((r*r-dx*dx-dy*dy)/(2*r)+.5f);
+ }
+ float rim(float px,float py) const {
+  float dx=px-x,dy=py-y;
+  return sat(1.15f-std::abs(r*r-dx*dx-dy*dy)/(2*r));
+ }
+};
+
 int main(int argc,char**argv){
  if(argc<3){std::cerr<<"render scene-directory frame-count [width height]\n";return 1;}
  std::string dir=argv[1];int frames=std::atoi(argv[2]),w=argc>3?std::atoi(argv[3]):1056,h=argc>4?std::atoi(argv[4]):816;
@@ -171,22 +181,40 @@ int main(int argc,char**argv){
    v.p=transform(wrist,{v.p.x,-v.p.y,.104f-v.p.z},1);
    v.n=transform(wrist,{v.n.x,-v.n.y,-v.n.z},0);
   }
-  V fingers=cam.project(transform(wrist,{0,0,.076f},1));
-  Layer layer=studio(mesh,cam,shot.ball,radius,fingers.z);
+  Layer layer=studio(mesh,cam,shot.ball,radius);
   V real=cam.project(shot.ball);float rr=radius*cam.scale;
   std::array<V,3> future;for(int j=0;j<3;j++)future[j]=cam.project(shot.ghost[j].p);
   float cue=smooth(.29f,.49f,shot.u);
-  float cloudX=w*(.247f-.048f*std::cos(2*pi*shot.u));
-  float depthX=fingers.x-w*.009f,depthY=fingers.y-h*.078f;
-  float cloudW=w*.069f,depthW=w*.032f;
-  // Leave a clear view of the action while the diagnostic windows cross the mesh.
+  // The centers follow opposite sides of a single orbit, from the base to the volley.
+  float angle=2*pi*cycle+pi-.32f;
+  float ox=.239f*w*std::cos(angle);
+  float oy=h*(.175f*std::sin(angle)-.126f*std::cos(angle));
+  Lens cloudLens{w*.49f+ox,h*.455f+oy,w*.181f};
+  Lens depthLens{w*.49f-ox,h*.455f-oy,w*.163f};
+  // Project a fixed set of sphere samples for the ball's point-cloud view.
+  int ballPatch=int(std::ceil(rr))+2,side=2*ballPatch+1;
+  int patchX=int(real.x)-ballPatch,patchY=int(real.y)-ballPatch;
+  vector<float> ballPoints(side*side);
+  for(int k=0;k<400;k++){
+   float z=1-2*(k+.5f)/400,rad=std::sqrt(1-z*z),a=k*2.39996323f+cycle*4*pi;
+   V n={rad*std::cos(a),rad*std::sin(a),z};
+   if(dot(n,eye)<=0)continue;
+   V screen=cam.project(shot.ball+n*radius);
+   float px=screen.x-patchX,py=screen.y-patchY;
+   for(int y=int(py)-1;y<=int(py)+1;y++)for(int x=int(px)-1;x<=int(px)+1;x++){
+    if(x<0||x>=side||y<0||y>=side)continue;
+    float dx=x+.5f-px,dy=y+.5f-py;
+    auto &point=ballPoints[y*side+x];
+    point=std::max(point,sat(1.68f-std::sqrt(dx*dx+dy*dy)));
+   }
+  }
   for(int y=0;y<h;y++)for(int x=0;x<w;x++){
    int i=y*w+x;
-   float cloud=window(x,y,cloudX,h*.49f,cloudW,h*.38f);
-   float depth=window(x,y,depthX,depthY,depthW,h*.125f);
+   float cloud=cloudLens.mask(x,y);
+   float depth=depthLens.mask(x,y);
    V c=layer.beauty[i];
-   if(cloud>0)c=mix(c,layer.points[i],cloud);
-   if(depth>0)c=mix(c,layer.depth[i],depth);
+   if(cloud>0)c=mix(c,layer.points[i]*.93f,cloud);
+   if(depth>0)c=mix(c,layer.depth[i]*.96f,depth);
    {
     for(int j=2;j>=0;j--){float dx=(x+.5f-future[j].x)/rr,dy=(y+.5f-future[j].y)/rr,sq=dx*dx+dy*dy;
      if(sq<1){float ring=smooth(.80f,.95f,sq);c=mix(c,rgb(0xffcd92),(.10f+.56f*ring)*shot.ghost[j].alpha*cue);}}
@@ -202,10 +230,16 @@ int main(int argc,char**argv){
       float ink=(1-smooth(.018f,.040f,std::abs(stamp-.18f)))*.62f;
       if(std::abs(v)<.027f && std::abs(s)<.115f)ink=.69f;
       surface=mix(surface,rgb(0x633c32),ink);
-     }c=mix(c,surface,sat((1-sq)*rr));}
+     }
+     if(cloud>0){
+      float point=ballPoints[(y-patchY)*side+(x-patchX)];
+      surface=mix(surface,mix(bg*.93f,chalk,point),cloud);
+     }
+     if(depth>0)surface=mix(surface,depthColor(real.z+radius*std::sqrt(1-sq))*.96f,depth);
+     c=mix(c,surface,sat((1-sq)*rr));}
    }
-   bracket(c,x,y,cloudX,h*.49f,cloudW,h*.38f,w/1000.f);
-   bracket(c,x,y,depthX,depthY,depthW,h*.125f,w/1000.f);
+   float rim=std::max(cloudLens.rim(x,y),depthLens.rim(x,y));
+   c=mix(c,chalk,.36f*rim);
    frame[i*3]=std::lround(sat(c.x)*255);frame[i*3+1]=std::lround(sat(c.y)*255);frame[i*3+2]=std::lround(sat(c.z)*255);
   }
   if(std::fwrite(frame.data(),1,frame.size(),stdout)!=frame.size())return 1;
