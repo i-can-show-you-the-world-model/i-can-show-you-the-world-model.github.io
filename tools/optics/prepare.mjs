@@ -44,8 +44,8 @@ for(const geom of geometries){
 }
 writeFileSync(join(out,'triangles.bin'),Buffer.from(new Float32Array(triangles).buffer));
 const hand=parts.findIndex(p=>p.name==='hand');
-function forward(q2,q4){
-  const q=[0,q2,0,q4,0,q2-q4,Math.PI/4];
+function forward(q2,q4,pitch=0){
+  const q=[0,q2,0,q4,0,q2-q4+pitch,Math.PI/4];
   const pose=[];
   for(const p of parts){
     let m=multiply(pose[p.parent]??identity,p.base);
@@ -56,21 +56,42 @@ function forward(q2,q4){
   return pose;
 }
 const rest=forward(-.48,-2.02)[hand];
-const gravity=9.81,period=.53,restitution=.79;
-// At impact v_after-u = -e*(v_before-u). A sinusoidal paddle has this upward speed at contact.
-const paddleAmplitude=gravity*period/2*(1-restitution)/(1+restitution)*period/(2*Math.PI);
-const poses=[];
-for(let k=0;k<9;k++){
-  const height=paddleAmplitude*(k/4-1);
+const frames=144, period=.47, halfTravel=.147, radius=.028, g=9.81, restitution=.79;
+const vx=2*halfTravel/period, vz=g*period/2;
+const tilt=Math.atan2(vx,vz);
+const planeSpeed=Math.hypot(vx,vz)*(1-restitution)/(1+restitution);
+const amplitude=planeSpeed/Math.cos(tilt)*period/(2*Math.PI);
+const midX=rest[3]+.153, contactZ=rest[11]-.0985+radius;
+const angleOf = m => Math.atan2(-m[2],-m[10]);
+const pitchSign=Math.sign(angleOf(forward(-.48,-2.02,.001)[hand])-angleOf(rest));
+function blade(m){
+  return [m[3]+m[0]*.153+m[2]*.0985,m[11]+m[8]*.153+m[10]*.0985];
+}
+const poses=[], shots=[];
+for(let k=0;k<frames;k++){
+  // Begin ten frames before impact so the poster and first video frame agree.
+  const phase=(k+62)/72, flight=Math.floor(phase), u=phase-flight;
+  const direction=flight%2===0?1:-1;
+  const cosine=direction*Math.cos(Math.PI*u), angle=tilt*cosine;
+  const x=midX-halfTravel*cosine-radius*Math.sin(angle);
+  const z=contactZ-radius*Math.cos(angle)+amplitude*Math.sin(2*Math.PI*u);
   let a=-.48,b=-2.02;
-  for(let j=0;j<5;j++){
-    const h=forward(a,b)[hand], ha=forward(a+.0001,b)[hand], hb=forward(a,b+.0001)[hand];
-    const ex=rest[3]-h[3],ez=rest[11]+height-h[11];
-    const ax=(ha[3]-h[3])*1e4,az=(ha[11]-h[11])*1e4,bx=(hb[3]-h[3])*1e4,bz=(hb[11]-h[11])*1e4;
+  for(let j=0;j<8;j++){
+    const point=(a,b)=>blade(forward(a,b,pitchSign*angle)[hand]);
+    const [px,pz]=point(a,b),[xa,za]=point(a+.0001,b),[xb,zb]=point(a,b+.0001);
+    const ax=(xa-px)*1e4,az=(za-pz)*1e4,bx=(xb-px)*1e4,bz=(zb-pz)*1e4;
     const det=ax*bz-az*bx;
-    a+=(ex*bz-ez*bx)/det; b+=(ez*ax-ex*az)/det;
+    a+=((x-px)*bz-(z-pz)*bx)/det; b+=((z-pz)*ax-(x-px)*az)/det;
   }
-  poses.push(...forward(a,b).flat());
+  const pose=forward(a,b,pitchSign*angle),h=pose[hand],[px,pz]=blade(h);
+  if(Math.hypot(px-x,pz-z)>1e-5 || Math.abs(angleOf(h)-angle)>1e-5 || a < -1.7628 || a>1.7628 || b>-.0698 || b < -3.0718)
+    throw Error('Unreachable paddle pose in frame '+k);
+  const ball=t=>[midX+direction*halfTravel*(2*t-1),rest[7],contactZ+.5*g*period*period*t*(1-t)];
+  // The last forecast is the next impact. All three positions are fixed in world space.
+  const predictions=[.66,.83,1].flatMap(t=>[...ball(t),Math.min(1,Math.max(0,(t-u)/.035))]);
+  shots.push(u,...ball(u),...predictions);
+  poses.push(...pose.flat());
 }
 writeFileSync(join(out,'poses.bin'),Buffer.from(new Float32Array(poses).buffer));
-writeFileSync(join(out,'scene.txt'),[parts.length,hand,rest[3],rest[7],rest[11],period,paddleAmplitude].join(' '));
+writeFileSync(join(out,'shots.bin'),Buffer.from(new Float32Array(shots).buffer));
+writeFileSync(join(out,'scene.txt'),[parts.length,hand,frames,radius].join(' '));

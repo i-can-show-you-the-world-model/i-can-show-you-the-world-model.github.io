@@ -26,7 +26,7 @@ V mix(V a,V b,float t){return a*(1-t)+b*t;}
 V rgb(unsigned c){return{float(c>>16)/255,float((c>>8)&255)/255,float(c&255)/255};}
 const V bg=rgb(0x772426), chalk=rgb(0xffe9cf);
 const V key=norm({-.65f,-.82f,1.3f}),rim=norm({.85f,.72f,1.05f});
-const V eye=norm({.30f,-1.70f,.49f}),center={.265f,0,.462f};
+const V eye=norm({.61f,-1.45f,.82f}),center={.272f,0,.407f};
 struct Camera{
  V dir,right,up;float scale;int w,h;
  Camera(V d,float s,int W,int H):dir(d),right(norm(cross({0,0,1},d))),up(cross(d,right)),scale(s),w(W),h(H){}
@@ -78,7 +78,7 @@ V light(V n,int mat,float shadow){
  float edge=std::pow(1-sat(dot(n,eye)),3);
  return color*(.39f+.20f*sky+.44f*kd*shadow+.18f*back)+rgb(0xffe8d4)*(.12f*spec+.085f*soft)+rgb(0xd4e1ef)*(.13f*edge+.08f*back*back);
 }
-Layer studio(const vector<Tri>&mesh,const Camera&cam){
+Layer studio(const vector<Tri>&mesh,const Camera&cam,V ball,float radius,float wristDepth){
  int w=cam.w,h=cam.h; Camera sun(key,580,700,700);
  vector<float> shade(sun.w*sun.h,-10),z(w*h,-10);vector<V> normal(w*h),position(w*h);vector<int> material(w*h,-1);
  for(auto&t:mesh){
@@ -101,8 +101,14 @@ Layer studio(const vector<Tri>&mesh,const Camera&cam){
   for(int j=0;j<12;j++){float a=j*2.39996f,r=3*std::sqrt(j+.5f);int X=std::clamp((int)(s.x+r*std::cos(a)),0,sun.w-1),Y=std::clamp((int)(s.y+r*std::sin(a)),0,sun.h-1);
    shadow+=shade[Y*sun.w+X]>s.z+.009f?.035f:1.f/12;
   }
+  if(material[i]==5){
+   // The finite light source softens the shadow as the ball rises above the blade.
+   V delta=ball-p;float along=dot(delta,key);
+   if(along>0){float lateral=len(delta-key*along),blur=.003f+along*.21f;
+    shadow*=.17f+.83f*smooth(radius-blur,radius+blur,lateral);}
+  }
   l.beauty[i]=light(n,material[i],shadow);
-  float depth=sat((z[i]+.19f)/.40f);
+  float depth=sat((z[i]-wristDepth+.13f)/.25f);
   l.depth[i]=mix(mix(rgb(0x563244),rgb(0xbc777d),smooth(0,.57f,depth)),rgb(0xffe9bc),smooth(.53f,1,depth));
  }
  // Uniform surface-area samples, anchored in triangle space across all poses.
@@ -136,50 +142,54 @@ void bracket(V &color,float x,float y,float cx,float cy,float w,float h,float sc
 int main(int argc,char**argv){
  if(argc<3){std::cerr<<"render scene-directory frame-count [width height]\n";return 1;}
  std::string dir=argv[1];int frames=std::atoi(argv[2]),w=argc>3?std::atoi(argv[3]):1056,h=argc>4?std::atoi(argv[4]):816;
- int links,hand;float hx,hy,hz,period,amplitude;
- std::ifstream info(dir+"/scene.txt");if(!(info>>links>>hand>>hx>>hy>>hz>>period>>amplitude))return 1;
+ int links,hand,loopFrames;float radius;
+ std::ifstream info(dir+"/scene.txt");if(!(info>>links>>hand>>loopFrames>>radius))return 1;
  auto raw=read<Raw>(dir+"/triangles.bin");auto poses=read<Matrix>(dir+"/poses.bin");
- Camera cam(eye,h/.99f,w,h);
- // Store compact sRGB layers so rendering memory stays bounded on a laptop.
- using Bytes=vector<unsigned char>;vector<Bytes> layers;float radius=.028f;
- for(int pose=0;pose<9;pose++){
+ struct Shot{float u;V ball;struct Prediction{V p;float alpha;} ghost[3];};
+ auto shots=read<Shot>(dir+"/shots.bin");
+ if(shots.size()!=size_t(loopFrames)||poses.size()!=size_t(loopFrames*links))return 1;
+ Camera cam(eye,h/.94f,w,h);
+ vector<unsigned char> frame(w*h*3);
+ int first=argc>5?std::atoi(argv[5]):0;
+ for(int f=0;f<frames;f++){
+  int pose=(first+f)%loopFrames;const auto &shot=shots[pose];
+  const auto &wrist=poses[pose*links+hand];float cycle=float(pose)/loopFrames;
   vector<Tri>mesh;mesh.reserve(raw.size()+2000);
   for(const auto&f:raw){Tri t;t.mat=(int)f.mat;auto&m=poses[pose*links+(int)f.link];
    for(int k=0;k<3;k++){auto u=f.v[k];t.v[k]={transform(m,{u[0],u[1],u[2]},1),transform(m,{u[3],u[4],u[5]},0)};}
    if(len(t.v[0].n)<.01f){V n=norm(cross(t.v[1].p-t.v[0].p,t.v[2].p-t.v[0].p));for(auto &v:t.v)v.n=n;}
    mesh.push_back(t);
   }
-  V grip={hx,hy,poses[pose*links+hand][11]-.104f};
+  // Assemble the blade in its own coordinates, then attach it to the hand.
+  size_t firstPaddle=mesh.size();V grip={0,0,0};
   disk(mesh,grip+V{.044f,0,-.006f},.087f,.0125f,.013f,4);
   V blade=grip+V{.153f,0,-.0035f};
   disk(mesh,blade,.084f,.073f,.006f,4);
   disk(mesh,blade+V{0,0,.006f},.084f,.073f,.003f,5);
   disk(mesh,blade-V{0,0,.002f},.084f,.073f,.002f,6);
-  Layer layer=studio(mesh,cam);Bytes out(w*h*9);
-  for(size_t i=0;i<size_t(w*h);i++){int k=0;for(V c:{layer.beauty[i],layer.points[i],layer.depth[i]})for(float v:{c.x,c.y,c.z})out[i*9+k++]=std::lround(sat(v)*255);}
-  layers.push_back(std::move(out));
- }
- Bytes frame(w*h*3);
- auto ball=[&](float phase){float t=(phase-std::floor(phase))*period;return V{hx+.153f,hy,hz-.104f+.0055f+radius+.5f*9.81f*t*(period-t)};};
- for(int f=0;f<frames;f++){
-  float cycle=f/144.f,phase=cycle*3+.25f,wt=std::sin(phase*2*pi)*4+4;int lo=std::min(7,(int)wt);float u=wt-lo;
-  V real=cam.project(ball(phase));float rr=radius*cam.scale;
-  std::array<V,3> future;for(int j=0;j<3;j++) future[j]=cam.project(ball(phase+.095f*(j+1)));
-  float shift=std::sin(2*pi*cycle),cloudX=w*(.20f+.106f*shift),depthX=w*(.532f+.064f*shift);
-  float cloudW=w*.069f,depthW=w*.036f,predX=real.x,predW=w*.096f;
+  for(size_t k=firstPaddle;k<mesh.size();k++)for(auto &v:mesh[k].v){
+   v.p=transform(wrist,{v.p.x,-v.p.y,.104f-v.p.z},1);
+   v.n=transform(wrist,{v.n.x,-v.n.y,-v.n.z},0);
+  }
+  V fingers=cam.project(transform(wrist,{0,0,.076f},1));
+  Layer layer=studio(mesh,cam,shot.ball,radius,fingers.z);
+  V real=cam.project(shot.ball);float rr=radius*cam.scale;
+  std::array<V,3> future;for(int j=0;j<3;j++)future[j]=cam.project(shot.ghost[j].p);
+  float cue=smooth(.29f,.49f,shot.u);
+  float cloudX=w*(.247f-.048f*std::cos(2*pi*shot.u));
+  float depthX=fingers.x-w*.009f,depthY=fingers.y-h*.078f;
+  float cloudW=w*.069f,depthW=w*.032f;
+  // Leave a clear view of the action while the diagnostic windows cross the mesh.
   for(int y=0;y<h;y++)for(int x=0;x<w;x++){
-   int i=y*w+x;auto sample=[&](int ch){
-    auto *p=&layers[lo][i*9+ch*3],*q=&layers[lo+1][i*9+ch*3];
-    return mix({p[0]/255.f,p[1]/255.f,p[2]/255.f},{q[0]/255.f,q[1]/255.f,q[2]/255.f},u);
-   };
-   float cloud=window(x,y,cloudX,h*.493f,cloudW,h*.400f);
-   float depth=window(x,y,depthX,h*.415f,depthW,h*.272f);
-   V c=sample(0);
-   if(cloud>0)c=mix(c,sample(1),cloud);
-   if(depth>0)c=mix(c,sample(2),depth);
-   if(std::abs(x-predX)<predW){
+   int i=y*w+x;
+   float cloud=window(x,y,cloudX,h*.49f,cloudW,h*.38f);
+   float depth=window(x,y,depthX,depthY,depthW,h*.125f);
+   V c=layer.beauty[i];
+   if(cloud>0)c=mix(c,layer.points[i],cloud);
+   if(depth>0)c=mix(c,layer.depth[i],depth);
+   {
     for(int j=2;j>=0;j--){float dx=(x+.5f-future[j].x)/rr,dy=(y+.5f-future[j].y)/rr,sq=dx*dx+dy*dy;
-     if(sq<1){float ring=smooth(.81f,.98f,sq);c=mix(c,rgb(0xffcd92),(.12f+.49f*ring)*(1-j*.18f));}}
+     if(sq<1){float ring=smooth(.80f,.95f,sq);c=mix(c,rgb(0xffcd92),(.10f+.56f*ring)*shot.ghost[j].alpha*cue);}}
     float dx=(x+.5f-real.x)/rr,dy=(real.y-y-.5f)/rr,sq=dx*dx+dy*dy;
     if(sq<1){V n=cam.right*dx+cam.up*dy+eye*std::sqrt(1-sq);
      V surface=light(n,7,1);float seam=std::abs(n.x*.53f+n.z*.78f+n.y*.29f);
@@ -194,9 +204,8 @@ int main(int argc,char**argv){
       surface=mix(surface,rgb(0x633c32),ink);
      }c=mix(c,surface,sat((1-sq)*rr));}
    }
-   bracket(c,x,y,cloudX,h*.493f,cloudW,h*.400f,w/1000.f);
-   bracket(c,x,y,depthX,h*.415f,depthW,h*.272f,w/1000.f);
-   bracket(c,x,y,predX,h*.253f,predW,h*.221f,w/1000.f);
+   bracket(c,x,y,cloudX,h*.49f,cloudW,h*.38f,w/1000.f);
+   bracket(c,x,y,depthX,depthY,depthW,h*.125f,w/1000.f);
    frame[i*3]=std::lround(sat(c.x)*255);frame[i*3+1]=std::lround(sat(c.y)*255);frame[i*3+2]=std::lround(sat(c.z)*255);
   }
   if(std::fwrite(frame.data(),1,frame.size(),stdout)!=frame.size())return 1;
