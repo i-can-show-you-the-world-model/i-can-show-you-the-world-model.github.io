@@ -9,8 +9,8 @@
   <title>I Can Show You the World (Model) | RSS 2027</title>
   <link rel="icon" href="assets/rss-2027.webp" type="image/webp">
   <link rel="stylesheet" href="styles.css">
-  <link rel="preload" as="image" href="assets/carpet-poster.webp" media="(width > 600px)" fetchpriority="high">
-  <link rel="preload" as="image" href="assets/carpet-mobile-poster.webp" media="(width <= 600px)" fetchpriority="high">
+  <link rel="preload" as="image" href="assets/lens-poster.webp" media="(width > 600px)" fetchpriority="high">
+  <link rel="preload" as="image" href="assets/lens-mobile-poster.webp" media="(width <= 600px)" fetchpriority="high">
   <script src="demo.js" defer></script>
 </head>
 <body id="top">
@@ -39,32 +39,17 @@
         <p class="subtitle">Active Sensing, In-Context, and Learning from Interactions</p>
       </div>
 
-      <figure class="demo" id="demo" aria-labelledby="demo-heading">
-        <div class="stage">
-          <picture aria-hidden="true">
-            <source srcset="assets/carpet-mobile-poster.webp" media="(max-width: 600px)">
-            <img src="assets/carpet-poster.webp" alt="" width="880" height="414" fetchpriority="high">
-          </picture>
-          <video muted playsinline preload="none" disablepictureinpicture
-            aria-label="A rover starts toward a hidden ridge, probes the surface, then takes a new route around it."
-            data-desktop="assets/carpet-desktop.mp4" data-mobile="assets/carpet-mobile.mp4"></video>
-          <div class="stage-label">
-            <span>Concept demo</span>
-            <strong id="demo-heading">The Magic Carpet</strong>
-          </div>
-          <button class="play-toggle" type="button" hidden aria-label="Play the demo">
-            <span class="play-icon" aria-hidden="true"></span>
-          </button>
-        </div>
-        <figcaption class="demo-caption">
-          <p id="demo-description">A rover plans a straight path across a patterned rug.</p>
-          <div class="chapters" role="group" aria-label="Demo chapters" hidden>
-            <button type="button" data-time="0" aria-pressed="true" aria-controls="demo-description">Predict</button>
-            <button type="button" data-time="1.45" aria-pressed="false" aria-controls="demo-description">Probe</button>
-            <button type="button" data-time="2.70" aria-pressed="false" aria-controls="demo-description">Adapt</button>
-          </div>
-        </figcaption>
-        <noscript><p class="demo-fallback"><a href="assets/carpet-desktop.mp4">Watch the concept animation</a></p></noscript>
+      <figure class="stage" id="demo" aria-label="The World Through a Lens">
+        <picture>
+          <source srcset="assets/lens-mobile-poster.webp" media="(max-width: 600px)">
+          <img src="assets/lens-poster.webp" width="960" height="688" fetchpriority="high"
+            alt="A lens reveals three predicted paths from a robot gripper. A copper ball follows one into a cup.">
+        </picture>
+        <video muted playsinline loop preload="none" disablepictureinpicture aria-hidden="true"
+          data-desktop="assets/lens-desktop.mp4" data-mobile="assets/lens-mobile.mp4"></video>
+        <button class="play-toggle" type="button" hidden aria-label="Play animation">
+          <span class="play-icon" aria-hidden="true"></span>
+        </button>
       </figure>
     </section>
 
