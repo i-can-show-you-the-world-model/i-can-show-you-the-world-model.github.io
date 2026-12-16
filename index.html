@@ -9,9 +9,11 @@
   <title>I Can Show You the World (Model) | RSS 2027</title>
   <link rel="icon" href="assets/rss-2027.webp" type="image/webp">
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="tools/reading-list/reading-list.css?v=8">
   <link rel="preload" as="image" href="assets/orbit-poster.webp" media="(width > 600px)" fetchpriority="high">
   <link rel="preload" as="image" href="assets/orbit-mobile-poster.webp" media="(width <= 600px)" fetchpriority="high">
   <script src="demo.js" defer></script>
+  <script type="module" src="tools/reading-list/reading-list.js?v=9"></script>
 </head>
 <body id="top">
   <a class="skip" href="#main">Skip to content</a>
@@ -26,6 +28,7 @@
         <a href="#speakers">Speakers</a>
         <a href="#program">Program</a>
         <a href="#contributions">Papers</a>
+        <a href="#reading-collection">Reading</a>
         <a href="#organizers">Organizers</a>
       </nav>
     </div>
@@ -174,6 +177,50 @@
           <p>When submissions open, sign in to <a href="https://openreview.net/">OpenReview</a> and open the submission form on the workshop’s venue page. Enter your paper details, upload a PDF, and submit by the deadline.</p>
           <p>We’ll post the workshop’s OpenReview link and formatting instructions with the call for papers. All accepted papers will be presented as posters. We plan to select three papers for three-minute spotlights before the poster session.</p>
         </div>
+      </div>
+    </section>
+
+    <section class="section wrap" id="reading-collection" aria-labelledby="reading-heading">
+      <div class="section-heading"><h2 id="reading-heading">Reading collection</h2></div>
+      <div class="reading-layout">
+        <section aria-labelledby="board-heading">
+          <h3 id="board-heading">Suggested papers</h3>
+          <div class="board-filters">
+            <fieldset>
+              <legend>Themes</legend>
+              <div id="theme-filters" class="theme-checkboxes"></div>
+            </fieldset>
+            <label for="board-topic">Topic <span>(optional)</span><input id="board-topic" type="search" autocomplete="off" placeholder="Search workshop topics"></label>
+          </div>
+          <div id="board-topic-options" class="board-topic-options" hidden></div>
+          <div id="board-status" role="status"></div>
+          <div id="board"></div>
+        </section>
+        <section class="reading-form" aria-labelledby="suggest-heading">
+          <h3 id="suggest-heading">Share your favorite papers in the topic</h3>
+          <p class="reading-intro">Any paper you feel fits in is welcome! We slightly prefer if you share work written not by yourself.</p>
+          <form id="suggest">
+            <label for="paper-title">Paper title</label>
+            <div class="field-row"><input id="paper-title" required maxlength="350"><button type="button" id="find-link" hidden>Find on arXiv</button></div>
+            <label for="link">arXiv link</label>
+            <div class="field-row"><input id="link" type="url" required maxlength="1500" placeholder="https://"><button type="button" id="fill-title" hidden>Fill from arXiv</button></div>
+            <p id="lookup-status" role="status"></p>
+            <div id="matches"></div>
+            <div id="suggest-more" hidden>
+            <label for="project">Project page <span>(optional)</span></label>
+            <input id="project" type="url" maxlength="1500" placeholder="https://">
+            <fieldset><legend>Workshop themes <span>(select at least one)</span></legend><div id="reading-themes" class="theme-checkboxes"></div></fieldset>
+            <fieldset><legend>Topic tags <span>(optional)</span></legend>
+              <label class="topic-search" for="topic-search">Find topics</label>
+              <input id="topic-search" type="search" placeholder="Search workshop topics">
+              <div id="topics"></div>
+              <p id="topic-empty" hidden>No matching topics.</p>
+            </fieldset>
+            <button class="primary" id="add-paper" type="submit">Add to reading list</button>
+            </div>
+            <p id="form-status" role="status"></p>
+          </form>
+        </section>
       </div>
     </section>
 

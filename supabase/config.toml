@@ -1,0 +1,4 @@
+project_id = "rss-2027-reading-list"
+
+[functions.reading-board]
+verify_jwt = false
