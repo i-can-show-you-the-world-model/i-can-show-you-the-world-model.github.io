@@ -46,8 +46,8 @@
     var(--paper-edge, linear-gradient(var(--paper-border), var(--paper-border))) border-box;
   box-shadow: 0 3px 10px color-mix(in srgb, var(--paper-accent) 22%, transparent);
 }
-.paper h4 { margin: 0; font-size: 1rem; }
-.paper h4 a { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.paper h4 { margin: 0; font-size: 1rem; line-height: 1.3; }
+.paper h4 a { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .paper p { font-size: .87rem; margin-top: .28rem; }
 .paper .tags { font-size: .77rem; }
 @media (max-width: 760px) { .reading-layout { grid-template-columns: minmax(0, 1fr); } }
