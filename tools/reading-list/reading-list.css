@@ -66,3 +66,9 @@
 .reading-layout [hidden] { display: none !important; }
 .field-row:has(button[hidden]) { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 760px) { .reading-layout { grid-template-columns: minmax(0, 1fr); } }
+
+.board-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem .8rem; margin-top: .85rem; }
+.board-toolbar label { display: flex; align-items: center; gap: .45rem; }
+#board-count { font-size: .8rem; }
+#board-more { display: block; margin: 1rem auto 0; color: var(--blue); font-weight: 650; padding-inline: 1rem; }
+#board-more:hover { border-color: var(--blue); background: #f7fbfd; }

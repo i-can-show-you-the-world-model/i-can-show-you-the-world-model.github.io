@@ -9,11 +9,11 @@
   <title>I Can Show You the World (Model) | RSS 2027</title>
   <link rel="icon" href="assets/rss-2027.webp" type="image/webp">
   <link rel="stylesheet" href="styles.css">
-  <link rel="stylesheet" href="tools/reading-list/reading-list.css?v=9">
+  <link rel="stylesheet" href="tools/reading-list/reading-list.css?v=10">
   <link rel="preload" as="image" href="assets/orbit-poster.webp" media="(width > 600px)" fetchpriority="high">
   <link rel="preload" as="image" href="assets/orbit-mobile-poster.webp" media="(width <= 600px)" fetchpriority="high">
   <script src="demo.js" defer></script>
-  <script type="module" src="tools/reading-list/reading-list.js?v=9"></script>
+  <script type="module" src="tools/reading-list/reading-list.js?v=10"></script>
 </head>
 <body id="top">
   <a class="skip" href="#main">Skip to content</a>
@@ -195,7 +195,18 @@
           </div>
           <div id="board-topic-options" class="board-topic-options" hidden></div>
           <div id="board-status" role="status"></div>
+          <div class="board-toolbar">
+            <label for="board-sort">Sort by
+              <select id="board-sort">
+                <option value="added">Recently added</option>
+                <option value="published-desc">Publication date (newest)</option>
+                <option value="published-asc">Publication date (oldest)</option>
+              </select>
+            </label>
+            <span id="board-count" role="status"></span>
+          </div>
           <div id="board"></div>
+          <button type="button" id="board-more" aria-controls="board" hidden>Show more papers</button>
         </section>
         <section class="reading-form" aria-labelledby="suggest-heading">
           <h3 id="suggest-heading">Share your favorite papers in the topic</h3>

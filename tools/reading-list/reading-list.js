@@ -11,6 +11,8 @@ const themeColors = new Map([
   ["Contextual policy adaptation", "#aa521c"]
 ]);
 let papers = JSON.parse(localStorage.getItem(storageKey) || "[]");
+const pageSize = 6;
+let visibleLimit = pageSize;
 
 function arxivId(link) {
   try {
@@ -68,6 +70,25 @@ async function loadSharedBoard() {
     $("board-status").textContent = "The shared collection is temporarily unavailable. Refresh to try again.";
   }
 }
+// All entries have an arXiv ID. Its date prefix and monthly sequence give
+// chronological first-posting order for modern IDs, without extra API requests.
+function publicationOrder(paper) {
+  const id = paper.arxiv_id || arxivId(paper.link);
+  const modern = id.match(/^(\d{2})(\d{2})\.(\d+)$/);
+  if (modern) return (2000 + Number(modern[1])) * 10000000 +
+    Number(modern[2]) * 100000 + Number(modern[3]);
+
+  const legacy = id.match(/\/(\d{2})(\d{2})(\d{3})$/);
+  if (!legacy) return 0;
+  const year = Number(legacy[1]);
+  return (year >= 91 ? 1900 + year : 2000 + year) * 10000000 +
+    Number(legacy[2]) * 100000;
+}
+
+function resetBoardView() {
+  visibleLimit = pageSize;
+  draw();
+}
 function draw() {
   $("board").replaceChildren();
   const query = $("board-topic").value.trim().toLowerCase();
@@ -77,8 +98,16 @@ function draw() {
     (checkedThemes.size === filters.length || paper.themes.some(theme => checkedThemes.has(theme))) &&
     (!query || paper.topics.some(topic => topic.toLowerCase().includes(query)))
   );
+  const sort = $("board-sort").value;
+  if (sort !== "added") {
+    const direction = sort === "published-asc" ? 1 : -1;
+    visible.sort((a, b) => direction * (publicationOrder(a) - publicationOrder(b)));
+  }
+  const page = visible.slice(0, visibleLimit);
+  $("board-count").textContent = `Showing ${page.length} of ${visible.length} papers`;
+  $("board-more").hidden = page.length >= visible.length;
   if (!visible.length) $("board").textContent = "No papers match these filters.";
-  for (const paper of visible) {
+  for (const paper of page) {
     const card = document.createElement("article");
     card.className = "paper";
     const colors = [...new Set(paper.themes.map(theme => themeColors.get(theme)).filter(Boolean))];
@@ -143,7 +172,7 @@ function suggestBoardTopics() {
       $("board-topic").value = topic;
       $("board-topic").focus();
       panel.hidden = true;
-      draw();
+      resetBoardView();
     });
     panel.append(option);
   }
@@ -151,7 +180,7 @@ function suggestBoardTopics() {
 $("board-topic").addEventListener("focus", suggestBoardTopics);
 $("board-topic").addEventListener("input", () => {
   suggestBoardTopics();
-  draw();
+  resetBoardView();
 });
 $("board-topic").addEventListener("keydown", event => {
   if (event.key === "Escape") $("board-topic-options").hidden = true;
@@ -268,7 +297,14 @@ async function lookup(mode) {
     }
   }
 }
-$("theme-filters").addEventListener("change", draw);
+$("theme-filters").addEventListener("change", resetBoardView);
+$("board-sort").addEventListener("change", resetBoardView);
+$("board-more").addEventListener("click", () => {
+  const firstNew = visibleLimit;
+  visibleLimit += pageSize;
+  draw();
+  $("board").children[firstNew]?.querySelector("a")?.focus({ preventScroll: true });
+});
 $("find-link").addEventListener("click", () => lookup("title"));
 $("fill-title").addEventListener("click", () => lookup("id"));
 $("suggest").addEventListener("submit", async (event) => {
@@ -371,6 +407,8 @@ function resetSuggestion(form) {
   filterTopics();
   for (const box of $("theme-filters").querySelectorAll("input")) box.checked = true;
   $("board-topic").value = "";
+  $("board-sort").value = "added";
+  visibleLimit = pageSize;
   setExpanded(false);
   $("lookup-status").textContent = "";
   $("matches").replaceChildren();
